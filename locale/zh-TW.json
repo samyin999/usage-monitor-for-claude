@@ -15,6 +15,7 @@
     "restart": "重新啟動",
     "menu_project": "GitHub 專案",
     "refresh": "立即重新整理",
+    "icon_number": "系統匣圖示中的數字",
     "refresh_deferred_reset": "配額重設後可重新整理（{duration}）",
     "refresh_cooldown": "{duration}後可重新整理",
     "refresh_backoff": "請求受限：{duration}後重試",

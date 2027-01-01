@@ -735,9 +735,9 @@ class TestSnapshotToDict(unittest.TestCase):
     # -- top-level dict structure --
 
     def test_all_top_level_keys_present(self):
-        """Result always has profile, usage, extra, installations, status."""
+        """Result always has profile, usage, icon_number, extra, installations, status."""
         result = _snapshot_to_dict(_snap(), installations=[])
-        self.assertEqual(set(result.keys()), {'profile', 'usage', 'extra', 'installations', 'status'})
+        self.assertEqual(set(result.keys()), {'profile', 'usage', 'icon_number', 'extra', 'installations', 'status'})
 
 
 # ---------------------------------------------------------------------------
@@ -811,7 +811,7 @@ class TestInitConfig(unittest.TestCase):
         snap = _snap(profile={'account': {'email': 'a@b.com'}, 'organization': {}})
         config = _init_config(snap)
         self.assertEqual(config['data']['profile']['email'], 'a@b.com')
-        self.assertEqual(set(config['data'].keys()), {'profile', 'usage', 'extra', 'installations', 'status'})
+        self.assertEqual(set(config['data'].keys()), {'profile', 'usage', 'icon_number', 'extra', 'installations', 'status'})
 
 
 # ---------------------------------------------------------------------------
@@ -1665,6 +1665,39 @@ class TestNewWindowCache(unittest.TestCase):
 # ---------------------------------------------------------------------------
 # _PopupApi.refresh
 # ---------------------------------------------------------------------------
+
+class TestIconNumberChoice(unittest.TestCase):
+    """Tests for the tray icon number switch."""
+
+    USAGE = {'five_hour': {'utilization': 12, 'resets_at': None}, 'seven_day': {'utilization': 34, 'resets_at': None}}
+
+    def setUp(self):
+        for name, value in (('ICON_FIELDS', ['five_hour', 'seven_day']), ('POPUP_FIELDS', ['*']), ('ICON_STYLE', 'number+bars')):
+            patcher = patch(f'usage_monitor_for_claude.popup.{name}', value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def test_snapshot_names_both_quotas(self):
+        data = _snapshot_to_dict(_snap(usage=self.USAGE), installations=[], number_from_bottom=True)
+
+        self.assertEqual(data['icon_number'], {'top': '5h', 'bottom': '7d', 'from_bottom': True})
+
+    def test_no_choice_without_usage(self):
+        self.assertIsNone(_snapshot_to_dict(_snap(usage={}), installations=[])['icon_number'])
+
+    def test_no_choice_in_numbers_style(self):
+        with patch('usage_monitor_for_claude.popup.ICON_STYLE', 'numbers'):
+            self.assertIsNone(_snapshot_to_dict(_snap(usage=self.USAGE), installations=[])['icon_number'])
+
+    def test_bridge_forwards_choice(self):
+        from usage_monitor_for_claude.popup import _PopupApi
+
+        popup = MagicMock()
+        _PopupApi(popup).set_number_from_bottom(True)
+        popup.app.set_number_from_bottom.assert_called_once_with(True)
+
+        _PopupApi(None).set_number_from_bottom(True)
+
 
 class TestPopupApiRefresh(unittest.TestCase):
     """Tests for the refresh command exposed to JavaScript."""

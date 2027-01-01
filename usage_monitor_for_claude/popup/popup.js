@@ -39,6 +39,7 @@ function init(config) {
     changelogLink.addEventListener('click', () => pywebview.api.open_url());
     document.getElementById('closeBtn').addEventListener('click', () => pywebview.api.close());
     setupRefreshButton();
+    setupIconNumber();
     setupPinButton();
     setupPinnedDrag();
 
@@ -52,6 +53,9 @@ function init(config) {
         planValue: document.getElementById('planValue'),
         usageSection: document.getElementById('usageSection'),
         headingUsage: document.getElementById('headingUsage'),
+        iconNumber: document.getElementById('iconNumber'),
+        numberTop: document.getElementById('numberTop'),
+        numberBottom: document.getElementById('numberBottom'),
         usageBars: document.getElementById('usageBars'),
         extraSection: document.getElementById('extraSection'),
         extraSpent: document.getElementById('extraSpent'),
@@ -118,6 +122,31 @@ function renderRefreshButton() {
     refreshBtn.disabled = loading || waiting;
     refreshBtn.classList.toggle('refreshing', loading);
     document.getElementById('refreshControl').title = refreshWaitText() || (loading ? translations.status_refreshing : translations.refresh);
+}
+
+function setupIconNumber() {
+    const control = document.getElementById('iconNumber');
+    control.title = translations.icon_number;
+    control.setAttribute('aria-label', translations.icon_number);
+    document.getElementById('numberTop').addEventListener('click', () => chooseIconNumber(false));
+    document.getElementById('numberBottom').addEventListener('click', () => chooseIconNumber(true));
+}
+
+/** Show the quota of the lower (true) or upper (false) bar as the tray icon number. */
+function chooseIconNumber(fromBottom) {
+    // The snapshot is replayed when the popup is pinned, so it has to carry the new choice.
+    lastData.icon_number.from_bottom = fromBottom;
+    renderIconNumber(lastData.icon_number);
+    pywebview.api.set_number_from_bottom(fromBottom);
+}
+
+function renderIconNumber(choice) {
+    els.numberTop.textContent = choice.top;
+    els.numberBottom.textContent = choice.bottom;
+    els.numberTop.classList.toggle('selected', !choice.from_bottom);
+    els.numberBottom.classList.toggle('selected', choice.from_bottom);
+    els.numberTop.setAttribute('aria-pressed', String(!choice.from_bottom));
+    els.numberBottom.setAttribute('aria-pressed', String(choice.from_bottom));
 }
 
 function setupPinButton() {
@@ -257,7 +286,13 @@ function updateData(data) {
 
     // The "Usage" heading only labels the bars against the other sections;
     // when the usage bars stand alone, drop the now-redundant heading.
-    els.headingUsage.style.display = (hasUsage && !accountVisible && !extraVisible && !installsVisible) ? 'none' : '';
+    const barsAlone = hasUsage && !accountVisible && !extraVisible && !installsVisible;
+    els.headingUsage.style.display = barsAlone ? 'none' : '';
+
+    els.iconNumber.style.display = (data.icon_number && !barsAlone) ? '' : 'none';
+    if (data.icon_number) {
+        renderIconNumber(data.icon_number);
+    }
 
     if (hasInstalls) {
         els.installRows.replaceChildren(...data.installations.map((inst) => {

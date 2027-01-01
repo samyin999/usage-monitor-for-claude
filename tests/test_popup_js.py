@@ -109,7 +109,7 @@ function makeEntry(overrides) {
 function makeEls() {
     const names = [
         'accountSection', 'emailRow', 'emailValue', 'planRow', 'planValue',
-        'usageSection', 'headingUsage', 'usageBars',
+        'usageSection', 'headingUsage', 'iconNumber', 'numberTop', 'numberBottom', 'usageBars',
         'extraSection', 'extraSpent', 'extraPct', 'extraBarContainer', 'extraFill', 'extraBalance',
         'installSection', 'installRows', 'statusSection', 'statusText',
     ];
@@ -210,6 +210,46 @@ console.log(JSON.stringify({
 }));
 ''')
         self.assertEqual(result, {'sameElement': True, 'pct': '50%', 'fillWidth': '50%'})
+
+
+@unittest.skipUnless(_NODE, 'Node.js not available')
+class TestIconNumberSwitch(unittest.TestCase):
+    """Tests for the switch that chooses the tray icon number."""
+
+    _SNAPSHOT = '''
+els = makeEls();
+const sent = [];
+globalThis.pywebview = { api: { set_number_from_bottom: (value) => sent.push(value) } };
+const snapshot = (overrides) => Object.assign({
+    profile: { email: 'a@b.c', plan: 'Max' }, usage: [makeEntry()], extra: null, installations: [], status: null,
+    icon_number: { top: '5h', bottom: '7d', from_bottom: false },
+}, overrides);
+const state = () => ({
+    labels: [els.numberTop.textContent, els.numberBottom.textContent],
+    selected: [els.numberTop, els.numberBottom].map((button) => button.classList.contains('selected')),
+});
+'''
+
+    def test_click_selects_sends_and_survives_pinning(self):
+        result = _run_scenario(self._SNAPSHOT + '''
+updateData(snapshot());
+const before = state();
+chooseIconNumber(true);
+reapplyData();
+console.log(JSON.stringify({ before, after: state(), sent }));
+''')
+        self.assertEqual(result, {
+            'before': {'labels': ['5h', '7d'], 'selected': [True, False]},
+            'after': {'labels': ['5h', '7d'], 'selected': [False, True]},
+            'sent': [True],
+        })
+
+    def test_hidden_without_choice_and_in_bars_only_view(self):
+        result = _run_scenario(self._SNAPSHOT + '''
+const display = (overrides) => { updateData(snapshot(overrides)); return els.iconNumber.style.display; };
+console.log(JSON.stringify([display({}), display({ icon_number: null }), display({ profile: null })]));
+''')
+        self.assertEqual(result, ['', 'none', 'none'])
 
 
 @unittest.skipUnless(_NODE, 'Node.js not available')

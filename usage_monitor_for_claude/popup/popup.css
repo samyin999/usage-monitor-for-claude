@@ -111,6 +111,29 @@ h2 {
     }
 }
 
+/* Chooses the quota shown as the tray icon number. */
+#iconNumber {
+    display: flex;
+    border: 1px solid var(--bar-bg);
+
+    & > button {
+        padding: 1px 7px;
+        border: none;
+        background: none;
+        color: var(--fg-dim);
+        font: inherit;
+        font-size: 11px;
+        cursor: pointer;
+
+        &:hover { color: var(--fg-heading); }
+
+        &.selected {
+            background: var(--bar-bg);
+            color: var(--fg-heading);
+        }
+    }
+}
+
 dl {
     display: flex;
     flex-direction: column;

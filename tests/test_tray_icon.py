@@ -262,6 +262,37 @@ class TestCreateIconImage(unittest.TestCase):
         self.assertNotEqual(img_cross.tobytes(), img_dollar.tobytes())
 
 
+class TestNumberFromBottom(unittest.TestCase):
+    """Tests for the lower quota's percentage as the tray icon number."""
+
+    BARS_TOP = tray_icon_mod.ICON_SIZE - 2 * tray_icon_mod.BAR_HEIGHT - tray_icon_mod.BAR_GAP
+
+    def _number(self, img):
+        return img.crop((0, 0, tray_icon_mod.ICON_SIZE, self.BARS_TOP)).tobytes()
+
+    def _bars(self, img):
+        return img.crop((0, self.BARS_TOP, tray_icon_mod.ICON_SIZE, tray_icon_mod.ICON_SIZE)).tobytes()
+
+    def test_number_switches_and_bars_stay(self):
+        default = tray_icon_mod.create_icon_image(12, 34)
+        switched = tray_icon_mod.create_icon_image(12, 34, number_from_bottom=True)
+
+        self.assertEqual(self._bars(switched), self._bars(default))
+        self.assertEqual(self._number(switched), self._number(tray_icon_mod.create_icon_image(34, 12)))
+        self.assertNotEqual(self._number(switched), self._number(default))
+
+    def test_exhausted_session_still_shows_blocked(self):
+        """A used-up session blocks Claude, whichever number is chosen."""
+        switched = tray_icon_mod.create_icon_image(100, 34, number_from_bottom=True)
+
+        self.assertEqual(self._number(switched), self._number(tray_icon_mod.create_icon_image(100, 34)))
+
+    def test_exhausted_scoped_bottom_quota_shows_100(self):
+        switched = tray_icon_mod.create_icon_image(12, 100, bottom_blocks_all=False, number_from_bottom=True)
+
+        self.assertEqual(self._number(switched), self._number(tray_icon_mod.create_icon_image(100, 12, top_blocks_all=False)))
+
+
 class TestCreateIconImageOverageMode(unittest.TestCase):
     """Tests for create_icon_image() overage-mode bars.
 

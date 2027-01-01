@@ -15,6 +15,7 @@
     "restart": "Riavvia",
     "menu_project": "Progetto su GitHub",
     "refresh": "Aggiorna ora",
+    "icon_number": "Numero nell'icona della barra",
     "refresh_deferred_reset": "Aggiornamento disponibile dopo il ripristino della quota ({duration})",
     "refresh_cooldown": "Aggiornamento disponibile tra {duration}",
     "refresh_backoff": "Limite di richieste: riprova tra {duration}",

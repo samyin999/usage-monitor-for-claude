@@ -15,6 +15,7 @@
     "restart": "다시 시작",
     "menu_project": "GitHub 프로젝트",
     "refresh": "지금 새로 고침",
+    "icon_number": "트레이 아이콘의 숫자",
     "refresh_deferred_reset": "할당량 초기화 후 새로 고침 가능 ({duration})",
     "refresh_cooldown": "{duration} 후 새로 고침 가능",
     "refresh_backoff": "요청 한도: {duration} 후 다시 시도",

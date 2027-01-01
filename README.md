@@ -1,5 +1,8 @@
 # Usage Monitor for Claude
 
+> [!NOTE]
+> This is a personal fork of [jens-duttke/usage-monitor-for-claude](https://github.com/jens-duttke/usage-monitor-for-claude). It adds a small switch in the detail popup that chooses whether the [number in the tray icon](docs/configuration.md#tray-icon-number) shows the session or the weekly usage. The downloads linked below are the original app, without this change.
+
 [![Feature Ideas](https://img.shields.io/badge/Feature_Ideas-Vote_%26_Discuss-blue?style=for-the-badge&logo=github)](https://github.com/jens-duttke/usage-monitor-for-claude/discussions/categories/ideas)
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-ff69b4?style=for-the-badge&logo=github)](https://github.com/sponsors/jens-duttke)
 
@@ -20,7 +23,7 @@ A native tray app for Windows and Linux that shows your Claude usage at a glance
 
 - **Portable on Windows** - single EXE (~12.5 MB), no installation, no Electron, no runtime required. Download, place anywhere, run. To uninstall, delete the file. On Linux it runs from source against the GTK and WebKit libraries your desktop already ships
 - **Zero configuration** - authenticates through your existing Claude Code login, no API key or manual token entry needed
-- **Live tray icon** with two [configurable](docs/configuration.md#tray-icon-bars) progress bars (session + weekly by default), or both values as stacked percentages via `icon_style`. Plus a [configurable tooltip](docs/configuration.md#tooltip-fields), percentage display, and theme-aware colors for light and dark taskbars
+- **Live tray icon** with two [configurable](docs/configuration.md#tray-icon-bars) progress bars (session + weekly by default), or both values as stacked percentages via `icon_style`. Plus a [configurable tooltip](docs/configuration.md#tooltip-fields), percentage display, and theme-aware colors for light and dark taskbars. A switch in the popup puts the weekly percentage in the icon instead of the session one
 - **Detail popup** (left-click, or from the tray menu on Linux panels where a left-click opens the menu) with account info, reset countdowns, extra usage including the prepaid credits still available to pay for it, and dynamically detected bars for every active quota type (Session, Weekly, Sonnet, Opus, Fable, Cowork, and whatever Anthropic adds next), [selectable per field](docs/configuration.md#popup-fields). A stale-data indicator flags values that may be outdated. A refresh button, also in the tray menu, fetches new numbers on demand. While it has to wait, its tooltip shows how long. Pin it open and drag it anywhere to keep usage visible during long sessions - optionally as a [compact view](docs/configuration.md#compact-pinned-view) with only the parts you need. Reset times follow your system's clock format
 - **Claude Code versions** - the popup shows which version is installed in each environment (native CLI, VS Code, Cursor, Windsurf), so you can spot when your IDE extension is ahead of or behind the CLI. Installs the app cannot see, such as one inside WSL, are listed alongside the rest via the [`cli_command`](docs/configuration.md#claude-cli-command) setting
 - **Smart alerts** - configurable threshold notifications per quota type, with time-aware mode that only alerts when usage outpaces elapsed time. Reset notifications when a nearly exhausted quota refills. Extra usage can also alert on absolute spending amounts (e.g. $50 / $100 / $150 spent), the only alert available when it has no monthly limit
@@ -42,7 +45,7 @@ This tool handles your Claude Code OAuth token, so you should be able to verify 
 
 - **Single network destination** - communicates exclusively with `api.anthropic.com`, no other hosts
 - **Credentials stay local** - the OAuth token is used only in HTTP Authorization headers, never logged, stored elsewhere, or transmitted to third parties
-- **Touches almost nothing** - usage data lives in memory only. On Windows the app writes no files at all; its only lasting traces are two `HKEY_CURRENT_USER` registry values (the toast notification identity, re-registered on every start, and the autostart entry, written only when you enable autostart). On Linux the same two concerns need files instead: an autostart `.desktop` entry, again only when you enable it, and a `0600` lock file in the session's runtime directory that keeps a second instance from starting, and, only if you turn on the [MCP server](docs/mcp-server.md), a `0600` socket next to it. [PRIVACY.md](PRIVACY.md) lists every one of them. An expired OAuth token additionally triggers `claude update`, which may install a newer Claude Code version
+- **Touches almost nothing** - usage data lives in memory only. On Windows the app writes no files at all; its only lasting traces are three `HKEY_CURRENT_USER` registry values (the toast notification identity, re-registered on every start, the autostart entry, written only when you enable autostart, and the choice of the tray icon number, written only when you switch it). On Linux the same two concerns need files instead: an autostart `.desktop` entry, again only when you enable it, and a `0600` lock file in the session's runtime directory that keeps a second instance from starting, and, only if you turn on the [MCP server](docs/mcp-server.md), a `0600` socket next to it. [PRIVACY.md](PRIVACY.md) lists every one of them. An expired OAuth token additionally triggers `claude update`, which may install a newer Claude Code version
 - **No dynamic code execution** - no `eval()`, `exec()`, `compile()`, or dynamic imports
 - **No obfuscation** - no encoded strings, no hidden URLs, no minified logic
 - **Modular architecture** - small, focused modules with security-critical code (credentials, API calls) isolated in a single file ([`api.py`](usage_monitor_for_claude/api.py))
@@ -353,7 +356,7 @@ New features should follow the existing architecture. Key points from the guidel
 - Security-critical code (credentials, API calls) stays isolated in [`api.py`](usage_monitor_for_claude/api.py)
 - All user-facing changes need updates in [`CHANGELOG.md`](CHANGELOG.md), [`README.md`](README.md), and [`docs/configuration.md`](docs/configuration.md) where applicable
 - Tests are required - run `python -m unittest discover -s tests` before committing
-- The app must not write files beyond what [`PRIVACY.md`](PRIVACY.md) documents: nothing at all on Windows, where the only lasting state is two `HKEY_CURRENT_USER` registry values (notification identity, autostart entry), and on Linux the autostart `.desktop` entry plus the single-instance lock file. Any new persistent write needs `PRIVACY.md` and `README.md` updated in the same change
+- The app must not write files beyond what [`PRIVACY.md`](PRIVACY.md) documents: nothing at all on Windows, where the only lasting state is three `HKEY_CURRENT_USER` registry values (notification identity, autostart entry, tray icon number), and on Linux the autostart `.desktop` entry plus the single-instance lock file. Any new persistent write needs `PRIVACY.md` and `README.md` updated in the same change
 
 </details>
 

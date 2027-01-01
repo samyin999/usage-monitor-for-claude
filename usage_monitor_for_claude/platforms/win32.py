@@ -31,8 +31,8 @@ __all__ = [
     'autostart_supported', 'install_tray_activate_handler', 'install_tray_click_handler', 'prepare_gui_environment', 'set_dpi_awareness',
     'diagnostic_display_rows', 'diagnostic_post_init_rows', 'diagnostic_runtime_rows',
     'diagnostic_system_rows', 'double_click_seconds', 'get_idle_seconds',
-    'is_autostart_enabled', 'is_screensaver_running', 'is_workstation_locked', 'load_font', 'no_window_kwargs',
-    'register_notification_identity', 'set_autostart', 'show_error_box', 'show_notification', 'show_warning_box',
+    'is_autostart_enabled', 'is_screensaver_running', 'is_workstation_locked', 'load_font', 'load_number_from_bottom', 'no_window_kwargs',
+    'register_notification_identity', 'save_number_from_bottom', 'set_autostart', 'show_error_box', 'show_notification', 'show_warning_box',
     'setup_console', 'show_topmost_error', 'sync_autostart_path', 'system_time_format',
     'taskbar_uses_light_theme', 'watch_theme_change',
 ]
@@ -55,6 +55,9 @@ _WEBVIEW2_GUIDS = [
 
 AUTOSTART_REG_KEY = r'Software\Microsoft\Windows\CurrentVersion\Run'
 AUTOSTART_REG_BASE_NAME = 'UsageMonitorForClaude'
+
+PREFERENCES_REG_KEY = r'Software\UsageMonitorForClaude'
+NUMBER_FROM_BOTTOM_REG_BASE_NAME = 'IconNumberFromBottom'
 
 # Stable per-application identity.  Every instance (one per Claude account)
 # shares it, so notifications group under one name and logo.
@@ -308,6 +311,30 @@ def sync_autostart_path() -> None:
 
     if stored != _autostart_command():
         set_autostart(True)
+
+
+def load_number_from_bottom() -> bool:
+    """Return the saved choice of the tray icon number, False when none is saved."""
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, PREFERENCES_REG_KEY) as key:
+            value, _ = winreg.QueryValueEx(key, NUMBER_FROM_BOTTOM_REG_BASE_NAME + config_dir_suffix())
+    except OSError:
+        return False
+
+    return value == 1
+
+
+def save_number_from_bottom(number_from_bottom: bool) -> None:
+    """Remember which quota the tray icon number shows.
+
+    A failed write is not reported: the choice still applies until the app
+    closes.
+    """
+    try:
+        with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, PREFERENCES_REG_KEY, 0, winreg.KEY_SET_VALUE) as key:
+            winreg.SetValueEx(key, NUMBER_FROM_BOTTOM_REG_BASE_NAME + config_dir_suffix(), 0, winreg.REG_DWORD, int(number_from_bottom))
+    except OSError:
+        pass
 
 
 def register_notification_identity() -> bool:

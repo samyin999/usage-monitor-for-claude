@@ -208,7 +208,7 @@ The tray icon displays two small progress bars. By default, these show the sessi
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `icon_fields` | `["five_hour", "seven_day"]` | Which two usage fields to show as icon bars. The first entry is the top bar (also determines the icon text and the quota of the [forecast chart](#forecast-chart)), the second is the bottom bar |
+| `icon_fields` | `["five_hour", "seven_day"]` | Which two usage fields to show as icon bars. The first entry is the top bar (also determines the icon text, unless you [switch it](#tray-icon-number), and the quota of the [forecast chart](#forecast-chart)), the second is the bottom bar |
 | `icon_style` | `"number+bars"` | Icon layout: `"number+bars"` shows the first field's percentage above two progress bars; `"numbers"` shows both fields as two stacked percentages without bars |
 
 Must be an array of exactly 2 non-empty strings. Unknown field names are accepted. A field gives up its place when it is `null` or missing from the API response, for example the session quota on a plan without one, and also when it names a quota type that does not apply to your account. The remaining field then moves to the top if needed, and the next bar of the detail popup fills the free place. A bar shows 0% only when no other quota is left.
@@ -227,6 +227,10 @@ Each entry can optionally include a display mode suffix using colon syntax: `"fi
 In `utilization` mode, each bar also shows a thin vertical marker at the elapsed-time position of the quota period - the same information as the time marker in the detail popup. When usage is ahead of the elapsed time (or fully exhausted), the bar fill switches to the warning color (`fg_warn` in [Tray icon colors](#tray-icon-colors)), matching the popup's red warning fill.
 
 The icon text turns into `✕` when a quota shown in the icon is used up, or `$` when paid extra usage is still available. A used-up quota that covers only one model or surface, such as a weekly Fable or Sonnet limit, does not do this: the text keeps the top quota's percentage, or shows `100` when the top quota is that limit.
+
+### Tray icon number
+
+To show the percentage of the second `icon_fields` entry above the bars, use the small switch next to the "Usage" heading in the detail popup, e.g. `5h` / `7d`. The bars stay where they are. On Windows the choice is kept after a restart. The switch is not shown in the `"numbers"` style.
 
 **The `"numbers"` style** replaces the bars with a second percentage: the first `icon_fields` entry becomes the top row, the second the bottom row. Each row follows the same rules as the classic icon text - an exhausted quota shows `✕` (or `$` when paid extra usage is still available), and when both are exhausted the icon collapses to a single full-size `✕`/`$`. A used-up model or surface limit shows `100` in its row, and two of them do not collapse. The time marker, the warning color, and the `:overage` suffix have no effect in this style; while both quotas are at 0% the icon shows the usual idle "C".
 

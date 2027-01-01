@@ -451,6 +451,37 @@ class TestSetAutostart(_DefaultConfigDirTestCase):
         )
 
 
+class TestNumberFromBottom(_DefaultConfigDirTestCase):
+    """Tests for the saved tray icon number choice."""
+
+    @patch.object(win32, 'winreg')
+    def test_load_reads_saved_choice(self, mock_winreg):
+        for stored, expected in ((1, True), (0, False), ('1', False)):
+            with self.subTest(stored=stored):
+                mock_winreg.QueryValueEx.return_value = (stored, 4)
+                self.assertIs(win32.load_number_from_bottom(), expected)
+
+    @patch.object(win32, 'winreg')
+    def test_load_without_saved_choice(self, mock_winreg):
+        mock_winreg.OpenKey.side_effect = FileNotFoundError
+
+        self.assertFalse(win32.load_number_from_bottom())
+
+    @patch.object(win32, 'winreg')
+    def test_save_writes_number(self, mock_winreg):
+        mock_key = mock_winreg.CreateKeyEx.return_value.__enter__.return_value
+
+        win32.save_number_from_bottom(True)
+
+        mock_winreg.SetValueEx.assert_called_once_with(mock_key, win32.NUMBER_FROM_BOTTOM_REG_BASE_NAME, 0, mock_winreg.REG_DWORD, 1)
+
+    @patch.object(win32, 'winreg')
+    def test_failed_save_is_ignored(self, mock_winreg):
+        mock_winreg.CreateKeyEx.side_effect = PermissionError
+
+        win32.save_number_from_bottom(True)
+
+
 class TestSyncAutostartPath(_DefaultConfigDirTestCase):
     """Tests for sync_autostart_path()."""
 

@@ -15,6 +15,7 @@
     "restart": "Restart",
     "menu_project": "Project on GitHub",
     "refresh": "Refresh now",
+    "icon_number": "Number in the tray icon",
     "refresh_deferred_reset": "Refresh available after quota reset ({duration})",
     "refresh_cooldown": "Refresh available in {duration}",
     "refresh_backoff": "Rate limit: retry in {duration}",

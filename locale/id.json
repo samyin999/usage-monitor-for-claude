@@ -15,6 +15,7 @@
     "restart": "Mulai Ulang",
     "menu_project": "Proyek di GitHub",
     "refresh": "Segarkan sekarang",
+    "icon_number": "Angka di ikon baki",
     "refresh_deferred_reset": "Penyegaran tersedia setelah kuota direset ({duration})",
     "refresh_cooldown": "Penyegaran tersedia dalam {duration}",
     "refresh_backoff": "Batas permintaan: coba lagi dalam {duration}",

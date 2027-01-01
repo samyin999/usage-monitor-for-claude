@@ -33,8 +33,9 @@ __all__ = [
     'autostart_supported', 'install_tray_activate_handler', 'install_tray_click_handler', 'prepare_gui_environment', 'set_dpi_awareness',
     'diagnostic_post_init_rows', 'diagnostic_runtime_rows', 'diagnostic_system_rows',
     'double_click_seconds', 'get_idle_seconds', 'is_autostart_enabled',
-    'is_screensaver_running', 'is_workstation_locked', 'load_font', 'no_window_kwargs', 'register_notification_identity', 'runtime_directory',
-    'set_autostart', 'setup_console', 'show_error_box', 'show_notification', 'show_topmost_error', 'show_warning_box',
+    'is_screensaver_running', 'is_workstation_locked', 'load_font', 'load_number_from_bottom', 'no_window_kwargs',
+    'register_notification_identity', 'runtime_directory',
+    'save_number_from_bottom', 'set_autostart', 'setup_console', 'show_error_box', 'show_notification', 'show_topmost_error', 'show_warning_box',
     'sync_autostart_path', 'system_time_format', 'taskbar_uses_light_theme', 'watch_theme_change',
 ]
 
@@ -492,6 +493,15 @@ def set_autostart(enable: bool) -> None:
 
     AUTOSTART_DIRECTORY.mkdir(parents=True, exist_ok=True)
     path.write_text(_autostart_entry(), encoding='utf-8')
+
+
+def load_number_from_bottom() -> bool:
+    """Return False: the choice of the tray icon number is not kept on Linux, where it would need a file."""
+    return False
+
+
+def save_number_from_bottom(number_from_bottom: bool) -> None:
+    """No-op: the choice of the tray icon number lasts until the app closes, see ``load_number_from_bottom()``."""
 
 
 def sync_autostart_path() -> None:

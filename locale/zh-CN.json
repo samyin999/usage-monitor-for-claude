@@ -15,6 +15,7 @@
     "restart": "重新启动",
     "menu_project": "GitHub 项目",
     "refresh": "立即刷新",
+    "icon_number": "托盘图标中的数字",
     "refresh_deferred_reset": "配额重置后可刷新（{duration}）",
     "refresh_cooldown": "{duration}后可刷新",
     "refresh_backoff": "请求受限：{duration}后重试",

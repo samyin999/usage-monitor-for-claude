@@ -29,11 +29,13 @@ from .claude_cli import CHANGELOG_URL, find_installations
 from .forecast import usage_forecast
 from .formatting import (
     divider_positions, elapsed_pct, expand_popup_fields, field_period, format_credits, popup_label, resolve_icon_fields, time_until,
+    tooltip_label,
 )
 from .i18n import T
 from .platforms.popup import FRESH_HOST_ON_OPEN, OPEN_TIMEOUT, REUSE_WINDOW, WINDOW_KWARGS, PopupHost, popup_url, reload_popup
 from .settings import (
-    BAR_BG, BAR_DIVIDER, BAR_FG, BAR_FG_WARN, BAR_MARKER, BG, COMPACT_HIDE, FG, FG_DIM, FG_HEADING, FG_LINK, FORECAST_CHART, ICON_FIELDS, POPUP_FIELDS,
+    BAR_BG, BAR_DIVIDER, BAR_FG, BAR_FG_WARN, BAR_MARKER, BG, COMPACT_HIDE, FG, FG_DIM, FG_HEADING, FG_LINK, FORECAST_CHART, ICON_FIELDS, ICON_STYLE,
+    POPUP_FIELDS,
 )
 
 _POPUP_DOCUMENT = Path(__file__).parent / 'popup' / 'popup.html'
@@ -117,8 +119,23 @@ def _prepaid_balance_text(prepaid: dict[str, Any] | None) -> str:
     return T['extra_usage_balance'].format(balance=balance)
 
 
+def _icon_number_choice(usage: dict[str, Any] | None, number_from_bottom: bool) -> dict[str, Any] | None:
+    """Return the two quotas the tray icon number can show, or None when there is nothing to choose.
+
+    That is the case before the first usage data and in the ``'numbers'``
+    icon style, which shows both percentages.
+    """
+    if not usage or ICON_STYLE == 'numbers':
+        return None
+
+    (top_field, _top_mode), (bottom_field, _bottom_mode) = resolve_icon_fields(ICON_FIELDS, POPUP_FIELDS, usage)
+
+    return {'top': tooltip_label(top_field), 'bottom': tooltip_label(bottom_field), 'from_bottom': number_from_bottom}
+
+
 def _snapshot_to_dict(
     snap: CacheSnapshot, installations: list[dict[str, str]] | None = None, next_poll_time: float | None = None,
+    number_from_bottom: bool = False,
 ) -> dict[str, Any]:
     """Convert a CacheSnapshot to a JSON-serializable dict for the popup JS.
 
@@ -130,6 +147,8 @@ def _snapshot_to_dict(
         Pre-computed installation list, or None to detect now.
     next_poll_time : float or None
         Unix timestamp of the next scheduled API poll.
+    number_from_bottom : bool
+        Whether the tray icon number shows the quota of the lower bar.
     """
     # Profile - truthiness check (not `is not None`): hides the account section when the API
     # returns an empty or incomplete response, instead of rendering empty Email/Plan fields.
@@ -231,13 +250,14 @@ def _snapshot_to_dict(
     return {
         'profile': profile,
         'usage': usage,
+        'icon_number': _icon_number_choice(snap.usage, number_from_bottom),
         'extra': extra,
         'installations': installations,
         'status': status,
     }
 
 
-def _init_config(snap: CacheSnapshot, next_poll_time: float | None = None) -> dict[str, Any]:
+def _init_config(snap: CacheSnapshot, next_poll_time: float | None = None, number_from_bottom: bool = False) -> dict[str, Any]:
     """Build the config object passed to JS ``init()`` after the page loads."""
     return {
         'colors': {
@@ -248,7 +268,7 @@ def _init_config(snap: CacheSnapshot, next_poll_time: float | None = None) -> di
             'title': T['popup_title'], 'account': T['account'], 'email': T['email'], 'plan': T['plan'],
             'usage': T['usage'], 'extra_usage': T['extra_usage'], 'forecast_now': T['forecast_now'],
             'claude_code': T['claude_code'], 'changelog': T['changelog'],
-            'refresh': T['refresh'],
+            'refresh': T['refresh'], 'icon_number': T['icon_number'],
             'pin_popup': T['pin_popup'], 'unpin_popup': T['unpin_popup'],
             'status_updated_s': T['status_updated_s'], 'status_updated': T['status_updated'],
             'status_next_update': T['status_next_update'], 'status_refreshing': T['status_refreshing'],
@@ -258,7 +278,7 @@ def _init_config(snap: CacheSnapshot, next_poll_time: float | None = None) -> di
         },
         'app_version': __version__,
         'compact_hide': COMPACT_HIDE,
-        'data': _snapshot_to_dict(snap, next_poll_time=next_poll_time),
+        'data': _snapshot_to_dict(snap, next_poll_time=next_poll_time, number_from_bottom=number_from_bottom),
     }
 
 
@@ -283,6 +303,10 @@ class _PopupApi:
         """Request a refresh; the update loop supplies the resulting snapshot."""
         if (popup := self._popup) is not None:
             popup.app.refresh_now()
+
+    def set_number_from_bottom(self, number_from_bottom: bool) -> None:
+        if (popup := self._popup) is not None:
+            popup.app.set_number_from_bottom(bool(number_from_bottom))
 
     def set_pinned(self, pinned: bool) -> bool:
         popup = self._popup
@@ -564,7 +588,9 @@ class UsagePopup:
         """Inject the config, then size and show the window."""
         if not self._running:
             return
-        config = _init_config(self.app.cache.snapshot, next_poll_time=self.app._next_poll_time)
+        config = _init_config(
+            self.app.cache.snapshot, next_poll_time=self.app._next_poll_time, number_from_bottom=self.app.number_from_bottom,
+        )
         config['opening_id'] = self._opening_id
         self._window.evaluate_js(f'init({json.dumps(config)})')
         if not self._running:
@@ -700,7 +726,10 @@ class UsagePopup:
                     continue
                 if snap.version != self._last_version:
                     cached_installations = [{'name': i.name, 'version': i.version} for i in find_installations()]
-                data = _snapshot_to_dict(snap, installations=cached_installations, next_poll_time=next_poll_time)
+                data = _snapshot_to_dict(
+                    snap, installations=cached_installations, next_poll_time=next_poll_time,
+                    number_from_bottom=self.app.number_from_bottom,
+                )
                 self._window.evaluate_js(f'updateData({json.dumps(data)})')
                 # Commit the markers only after a successful push, so a failed
                 # update is retried on the next tick instead of being skipped

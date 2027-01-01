@@ -15,6 +15,7 @@
     "restart": "再起動",
     "menu_project": "GitHubのプロジェクト",
     "refresh": "今すぐ更新",
+    "icon_number": "トレイアイコンの数字",
     "refresh_deferred_reset": "利用枠のリセット後に更新できます（{duration}）",
     "refresh_cooldown": "{duration}後に更新できます",
     "refresh_backoff": "リクエスト制限：{duration}後に再試行",

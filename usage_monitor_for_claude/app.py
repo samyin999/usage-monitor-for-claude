@@ -23,7 +23,8 @@ from .command import run_event_command
 from .instance_id import effective_config_dir, is_default_config_dir
 from .platforms import (
     TOOLTIP_MAX_LENGTH, autostart_supported, get_idle_seconds, install_tray_activate_handler, install_tray_click_handler,
-    is_autostart_enabled, is_screensaver_running, is_workstation_locked, set_autostart, show_error_box,
+    is_autostart_enabled, is_screensaver_running, is_workstation_locked, load_number_from_bottom,
+    save_number_from_bottom, set_autostart, show_error_box,
     show_notification, sync_autostart_path, taskbar_uses_light_theme, watch_theme_change,
 )
 from .settings import (
@@ -141,6 +142,9 @@ class UsageMonitorForClaude:
         self._popup_windows = popup_windows if popup_windows is not None else new_window_cache()
         self._next_poll_time: float | None = None
 
+        # Which quota the tray icon number shows: the upper bar's or the lower bar's
+        self.number_from_bottom = load_number_from_bottom()
+
         # Theme state
         self._light_taskbar = taskbar_uses_light_theme()
 
@@ -247,6 +251,13 @@ class UsageMonitorForClaude:
             with self._manual_refresh_condition:
                 self._manual_refresh_active = False
                 self._manual_refresh_condition.notify_all()
+
+    def set_number_from_bottom(self, number_from_bottom: bool) -> None:
+        """Choose which bar's quota the tray icon number shows, and remember it."""
+        self.number_from_bottom = number_from_bottom
+        save_number_from_bottom(number_from_bottom)
+        if self._last_response:
+            self._render_tray()
 
     def on_open_project(self, icon: Any = None, item: Any = None) -> None:
         webbrowser.open(PROJECT_URL)
@@ -433,6 +444,7 @@ class UsageMonitorForClaude:
                 time_pct_top=time_pct_top, time_pct_bottom=time_pct_bottom,
                 extra_usage_available=extra_usage_available,
                 top_blocks_all=blocks_all_usage(top_field, top_entry), bottom_blocks_all=blocks_all_usage(bottom_field, bottom_entry),
+                number_from_bottom=self.number_from_bottom,
             )
         self.icon.title = fit_tooltip(self._tooltip_prefix + format_tooltip(data, stale_since=stale_since), TOOLTIP_MAX_LENGTH)
 

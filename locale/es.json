@@ -15,6 +15,7 @@
     "restart": "Reiniciar",
     "menu_project": "Proyecto en GitHub",
     "refresh": "Actualizar ahora",
+    "icon_number": "Número en el icono de la bandeja",
     "refresh_deferred_reset": "Actualización disponible después del restablecimiento de la cuota ({duration})",
     "refresh_cooldown": "Actualización disponible en {duration}",
     "refresh_backoff": "Límite de solicitudes: reintento en {duration}",

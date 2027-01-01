@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A small switch in the detail popup chooses whether the [number in the tray icon](docs/configuration.md#tray-icon-number) shows the session or the weekly usage
+
 [Show all code changes](https://github.com/jens-duttke/usage-monitor-for-claude/compare/v1.28.1...HEAD)
 
 ## [1.28.1] - 2026-12-25

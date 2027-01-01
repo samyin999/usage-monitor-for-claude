@@ -36,6 +36,7 @@ def create_icon_image(
     *, mode_top: str = 'utilization', mode_bottom: str = 'utilization',
     time_pct_top: float | None = None, time_pct_bottom: float | None = None,
     extra_usage_available: bool = False, top_blocks_all: bool = True, bottom_blocks_all: bool = True,
+    number_from_bottom: bool = False,
 ) -> Image.Image:
     """Create tray icon: 'C' letter + two usage bars.
 
@@ -72,6 +73,10 @@ def create_icon_image(
         out instead of ``✕``/``$``, since everything else stays usable.
     bottom_blocks_all : bool
         Same for the lower quota.
+    number_from_bottom : bool
+        Show the percentage of the lower quota above the bars instead of the
+        upper one.  The bars keep their places.  No effect in the
+        ``'numbers'`` style, which shows both percentages.
     """
     colors = ICON_DARK if light_taskbar else ICON_LIGHT
     fg, fg_half, fg_warn = colors['fg'], colors['fg_half'], colors['fg_warn']
@@ -103,6 +108,7 @@ def create_icon_image(
     # extra usage is still available, "100" for an exhausted quota scoped to
     # one model or surface, "C" while usage is still zero, otherwise the
     # percentage.
+    pct_number = pct_bottom if number_from_bottom else pct_top
     stroke_width = 0
     blocked = (pct_top >= 100 and top_blocks_all) or (pct_bottom >= 100 and bottom_blocks_all)
     if blocked and not extra_usage_available:
@@ -111,12 +117,12 @@ def create_icon_image(
     elif blocked:
         text, font = '$', load_font(42)
         stroke_width = 2
-    elif pct_top >= 100:
+    elif pct_number >= 100:
         text, font = '100', load_font(SCOPED_EXHAUSTED_FONT_SIZE)
-    elif pct_top > 0:
+    elif pct_number > 0:
         # Clamp to 99: values in [99.5, 100) would round to a three-digit
         # '100' that overflows the canvas and reads as exhausted.
-        text, font = f'{min(pct_top, 99):.0f}', load_font(40)
+        text, font = f'{min(pct_number, 99):.0f}', load_font(40)
     else:
         text, font = 'C', load_font(42)
 

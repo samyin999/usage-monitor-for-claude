@@ -34,6 +34,7 @@ def _make_app(thresholds: list[float] | None = None) -> UsageMonitorForClaude:
     with patch('usage_monitor_for_claude.app.pystray'), \
          patch('usage_monitor_for_claude.app.create_icon_image'), \
          patch('usage_monitor_for_claude.app.taskbar_uses_light_theme', return_value=False), \
+         patch('usage_monitor_for_claude.app.load_number_from_bottom', return_value=False), \
          patch('usage_monitor_for_claude.app.install_tray_activate_handler'):
         app = UsageMonitorForClaude()
     app.icon = MagicMock()
@@ -1136,6 +1137,42 @@ class TestFastPolling(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
+# set_number_from_bottom
+# ---------------------------------------------------------------------------
+
+class TestSetNumberFromBottom(unittest.TestCase):
+    """Tests for choosing the quota shown as the tray icon number."""
+
+    def setUp(self):
+        self.app = _make_app()
+        self.addCleanup(_cleanup, self.app)
+
+    @patch('usage_monitor_for_claude.app.save_number_from_bottom')
+    @patch('usage_monitor_for_claude.app.create_icon_image')
+    def test_choice_is_saved_and_drawn_at_once(self, mock_icon, mock_save):
+        """Switching redraws the icon without waiting for a poll; the bars keep their order."""
+        self.app._last_response = {
+            'five_hour': {'utilization': 12, 'resets_at': None}, 'seven_day': {'utilization': 34, 'resets_at': None},
+        }
+
+        self.app.set_number_from_bottom(True)
+
+        mock_save.assert_called_once_with(True)
+        self.assertEqual(mock_icon.call_args.args[:2], (12, 34))
+        self.assertTrue(mock_icon.call_args.kwargs['number_from_bottom'])
+
+    @patch('usage_monitor_for_claude.app.save_number_from_bottom')
+    @patch('usage_monitor_for_claude.app.create_icon_image')
+    def test_choice_before_first_response_only_saves(self, mock_icon, mock_save):
+        """Without any data the loading icon stays in place."""
+        self.app.set_number_from_bottom(True)
+
+        mock_save.assert_called_once_with(True)
+        mock_icon.assert_not_called()
+        self.assertTrue(self.app.number_from_bottom)
+
+
+# ---------------------------------------------------------------------------
 # _render_tray
 # ---------------------------------------------------------------------------
 
@@ -1189,7 +1226,7 @@ class TestRenderTray(unittest.TestCase):
         self.app._last_response = {'five_hour': {'utilization': 42.0}, 'seven_day': {'utilization': 10.0}}
         self.app._render_tray()
 
-        mock_icon.assert_called_once_with(42.0, 10.0, False, mode_top='utilization', mode_bottom='utilization', time_pct_top=None, time_pct_bottom=None, extra_usage_available=False, top_blocks_all=True, bottom_blocks_all=True)
+        mock_icon.assert_called_once_with(42.0, 10.0, False, mode_top='utilization', mode_bottom='utilization', time_pct_top=None, time_pct_bottom=None, extra_usage_available=False, top_blocks_all=True, bottom_blocks_all=True, number_from_bottom=False)
         self.assertEqual(self.app.icon.title, 'Usage: 42%')
 
     @patch('usage_monitor_for_claude.app.TOOLTIP_MAX_LENGTH', 30)
@@ -1269,7 +1306,7 @@ class TestRenderTray(unittest.TestCase):
         self.app._last_response = {'five_hour': {}, 'seven_day': {'utilization': None}}
         self.app._render_tray()
 
-        mock_icon.assert_called_once_with(0, 0, False, mode_top='utilization', mode_bottom='utilization', time_pct_top=None, time_pct_bottom=None, extra_usage_available=False, top_blocks_all=True, bottom_blocks_all=True)
+        mock_icon.assert_called_once_with(0, 0, False, mode_top='utilization', mode_bottom='utilization', time_pct_top=None, time_pct_bottom=None, extra_usage_available=False, top_blocks_all=True, bottom_blocks_all=True, number_from_bottom=False)
 
     @patch('usage_monitor_for_claude.app.format_tooltip', return_value='tooltip')
     @patch('usage_monitor_for_claude.app.create_icon_image')
@@ -1282,7 +1319,7 @@ class TestRenderTray(unittest.TestCase):
         }
         self.app._render_tray()
 
-        mock_icon.assert_called_once_with(75.0, 30.0, False, mode_top='utilization', mode_bottom='utilization', time_pct_top=None, time_pct_bottom=None, extra_usage_available=False, top_blocks_all=False, bottom_blocks_all=True)
+        mock_icon.assert_called_once_with(75.0, 30.0, False, mode_top='utilization', mode_bottom='utilization', time_pct_top=None, time_pct_bottom=None, extra_usage_available=False, top_blocks_all=False, bottom_blocks_all=True, number_from_bottom=False)
 
     @patch('usage_monitor_for_claude.app.format_tooltip', return_value='tooltip')
     @patch('usage_monitor_for_claude.app.create_icon_image')
@@ -1292,7 +1329,7 @@ class TestRenderTray(unittest.TestCase):
         self.app._last_response = {'five_hour': {'utilization': 42.0}}
         self.app._render_tray()
 
-        mock_icon.assert_called_once_with(42.0, 0, False, mode_top='utilization', mode_bottom='utilization', time_pct_top=None, time_pct_bottom=None, extra_usage_available=False, top_blocks_all=True, bottom_blocks_all=True)
+        mock_icon.assert_called_once_with(42.0, 0, False, mode_top='utilization', mode_bottom='utilization', time_pct_top=None, time_pct_bottom=None, extra_usage_available=False, top_blocks_all=True, bottom_blocks_all=True, number_from_bottom=False)
 
     @patch('usage_monitor_for_claude.app.format_tooltip', return_value='tooltip')
     @patch('usage_monitor_for_claude.app.create_icon_image')
@@ -1302,7 +1339,7 @@ class TestRenderTray(unittest.TestCase):
         self.app._last_response = {'five_hour': {'utilization': 42.0}, 'seven_day_sonnet': None}
         self.app._render_tray()
 
-        mock_icon.assert_called_once_with(42.0, 0, False, mode_top='utilization', mode_bottom='utilization', time_pct_top=None, time_pct_bottom=None, extra_usage_available=False, top_blocks_all=True, bottom_blocks_all=False)
+        mock_icon.assert_called_once_with(42.0, 0, False, mode_top='utilization', mode_bottom='utilization', time_pct_top=None, time_pct_bottom=None, extra_usage_available=False, top_blocks_all=True, bottom_blocks_all=False, number_from_bottom=False)
 
     @patch('usage_monitor_for_claude.app.format_tooltip', return_value='tooltip')
     @patch('usage_monitor_for_claude.app.create_icon_image')
@@ -1313,7 +1350,7 @@ class TestRenderTray(unittest.TestCase):
         self.app._last_response = {'five_hour': {'utilization': 42.0}, 'limits': [{'percent': 12}]}
         self.app._render_tray()
 
-        mock_icon.assert_called_once_with(42.0, 0, False, mode_top='utilization', mode_bottom='utilization', time_pct_top=None, time_pct_bottom=None, extra_usage_available=False, top_blocks_all=True, bottom_blocks_all=True)
+        mock_icon.assert_called_once_with(42.0, 0, False, mode_top='utilization', mode_bottom='utilization', time_pct_top=None, time_pct_bottom=None, extra_usage_available=False, top_blocks_all=True, bottom_blocks_all=True, number_from_bottom=False)
 
     @patch('usage_monitor_for_claude.app.format_tooltip', return_value='tooltip')
     @patch('usage_monitor_for_claude.app.create_icon_image')
@@ -1343,7 +1380,7 @@ class TestRenderTray(unittest.TestCase):
         }
         self.app._render_tray()
 
-        mock_icon.assert_called_once_with(60.0, 20.0, False, mode_top='overage', mode_bottom='utilization', time_pct_top=40.0, time_pct_bottom=40.0, extra_usage_available=False, top_blocks_all=True, bottom_blocks_all=True)
+        mock_icon.assert_called_once_with(60.0, 20.0, False, mode_top='overage', mode_bottom='utilization', time_pct_top=40.0, time_pct_bottom=40.0, extra_usage_available=False, top_blocks_all=True, bottom_blocks_all=True, number_from_bottom=False)
 
     @patch('usage_monitor_for_claude.app.format_tooltip', return_value='tooltip')
     @patch('usage_monitor_for_claude.app.create_icon_image')
@@ -1357,7 +1394,7 @@ class TestRenderTray(unittest.TestCase):
         }
         self.app._render_tray()
 
-        mock_icon.assert_called_once_with(30.0, 10.0, False, mode_top='overage', mode_bottom='overage', time_pct_top=50.0, time_pct_bottom=50.0, extra_usage_available=False, top_blocks_all=True, bottom_blocks_all=True)
+        mock_icon.assert_called_once_with(30.0, 10.0, False, mode_top='overage', mode_bottom='overage', time_pct_top=50.0, time_pct_bottom=50.0, extra_usage_available=False, top_blocks_all=True, bottom_blocks_all=True, number_from_bottom=False)
 
     @patch('usage_monitor_for_claude.app.format_tooltip', return_value='tooltip')
     @patch('usage_monitor_for_claude.app.create_icon_image')
@@ -1370,7 +1407,7 @@ class TestRenderTray(unittest.TestCase):
         }
         self.app._render_tray()
 
-        mock_icon.assert_called_once_with(42.0, 10.0, False, mode_top='utilization', mode_bottom='utilization', time_pct_top=35.0, time_pct_bottom=35.0, extra_usage_available=False, top_blocks_all=True, bottom_blocks_all=True)
+        mock_icon.assert_called_once_with(42.0, 10.0, False, mode_top='utilization', mode_bottom='utilization', time_pct_top=35.0, time_pct_bottom=35.0, extra_usage_available=False, top_blocks_all=True, bottom_blocks_all=True, number_from_bottom=False)
 
     @patch('usage_monitor_for_claude.app.format_tooltip', return_value='tooltip')
     @patch('usage_monitor_for_claude.app.create_icon_image')
@@ -1503,7 +1540,7 @@ class TestOnThemeChanged(unittest.TestCase):
         self.app._on_theme_changed()
 
         self.assertTrue(self.app._light_taskbar)
-        mock_icon.assert_called_once_with(50.0, 20.0, True, mode_top='utilization', mode_bottom='utilization', time_pct_top=None, time_pct_bottom=None, extra_usage_available=False, top_blocks_all=True, bottom_blocks_all=True)
+        mock_icon.assert_called_once_with(50.0, 20.0, True, mode_top='utilization', mode_bottom='utilization', time_pct_top=None, time_pct_bottom=None, extra_usage_available=False, top_blocks_all=True, bottom_blocks_all=True, number_from_bottom=False)
 
     @patch('usage_monitor_for_claude.app.taskbar_uses_light_theme', return_value=False)
     def test_same_theme_no_render(self, _theme):
